@@ -1427,7 +1427,7 @@
           <div class="wd-media rv">
             <div>
               <figure class="slot" style="--r:239/100">
-                <!-- Video: replace this <img> with <video src="videos/name.mp4" controls playsinline preload="metadata"></video> or a YouTube/Vimeo <iframe>. -->
+                <!-- Video: replace this <img> with <video src="videos/name.mp4" poster="videos/name.webp" controls playsinline preload="none"></video> or a YouTube/Vimeo <iframe>. -->
                 <img src="The work/wedding/nardi & kidest wed short.00_00_02_14.Still002.svg" alt="Wedding video editing, image 1" width="1912" height="800" loading="lazy" decoding="async" data-key="wedding-edit:film">
               </figure>
             </div>
@@ -1477,7 +1477,7 @@
           <div class="wd-media rv">
             <div class="m-d">
               <figure class="slot" style="--r:16/9">
-                <!-- Video: replace this <img> with <video src="videos/name.mp4" controls playsinline preload="metadata"></video> or a YouTube/Vimeo <iframe>. -->
+                <!-- Video: replace this <img> with <video src="videos/name.mp4" poster="videos/name.webp" controls playsinline preload="none"></video> or a YouTube/Vimeo <iframe>. -->
                 <img src="The work/documentary/04.svg" alt="Documentary editing, image 1" width="1600" height="900" loading="lazy" decoding="async" data-key="documentary-edit:film">
               </figure>
               <figure class="slot" style="--r:1/1">
@@ -1882,6 +1882,13 @@
         delete badge.dataset.clicked;
         scrollTo(0, 0);
 
+        /* Images at the top of the page being shown load right away; the rest stay lazy. */
+        page.querySelectorAll("img[data-key]").forEach((image, i) => {
+          if (i >= (type === "works" ? 3 : 2)) return;
+          image.loading = "eager";
+          if (i === 0) image.fetchPriority = "high";
+        });
+
         observer?.disconnect();
         observer = new IntersectionObserver(entries => {
           entries.filter(entry => entry.isIntersecting).forEach(entry => {
@@ -1897,6 +1904,20 @@
 
         if (type === "home") resetTimeline();
       }
+
+      /* Start fetching a project's top images as soon as its link is hovered, focused or touched. */
+      const warmed = new Set();
+      function warm(event) {
+        const link = event.target.closest?.('a[href^="#work-"]');
+        if (!link || warmed.has(link.hash)) return;
+        warmed.add(link.hash);
+        const target = pages.find(item => item.dataset.page === link.hash.slice(1));
+        target?.querySelectorAll("img[data-key]").forEach((image, i) => {
+          if (i < 2) new Image().src = image.currentSrc || image.src;
+        });
+      }
+      ["pointerover", "focusin", "touchstart"].forEach(name =>
+        document.addEventListener(name, warm, { passive: true }));
 
       badge.addEventListener("click", () => {
         const show = badge.getAttribute("aria-expanded") !== "true";
